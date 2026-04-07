@@ -1,0 +1,9 @@
+[用量] Redis 不可用，降级到 SQLite: No module named 'redis'
+[用量] 统计后端: 仅 SQLite（Redis 不可用）
+[Gemini] API Key 池已初始化，共 2 个 Key
+========================================================
+  WhatsApp 实时翻译 · Gemini Live SaaS 服务
+  HTTP + WS : http://0.0.0.0:8766
+  Live 代理 : ws://0.0.0.0:8766/ws/live/{token}
+  Gemini Keys: 2
+========================================================

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>升级套餐 — WhatsApp 实时翻译</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --accent: #7c6bff;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --text: #c9d1d9;
+            --muted: #6e7681;
+            --r: 12px
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh
+        }
+
+        /* 顶栏 */
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        header h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .user-info {
+            font-size: .82rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .user-plan {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 600
+        }
+
+        .plan-free {
+            background: rgba(63, 185, 80, .15);
+            color: var(--green);
+            border: 1px solid rgba(63, 185, 80, .3)
+        }
+
+        .plan-pro {
+            background: rgba(124, 107, 255, .15);
+            color: var(--accent);
+            border: 1px solid rgba(124, 107, 255, .3)
+        }
+
+        .plan-team {
+            background: rgba(210, 153, 34, .15);
+            color: var(--yellow);
+            border: 1px solid rgba(210, 153, 34, .3)
+        }
+
+        /* 用量条 */
+        .usage-bar-wrap {
+            max-width: 900px;
+            margin: 20px auto 0;
+            padding: 0 20px
+        }
+
+        .usage-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 18px 24px
+        }
+
+        .usage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: .88rem
+        }
+
+        .usage-track {
+            height: 8px;
+            background: #21262d;
+            border-radius: 4px;
+            overflow: hidden
+        }
+
+        .usage-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width .5s ease
+        }
+
+        .usage-fill.ok {
+            background: linear-gradient(90deg, var(--accent), #58a6ff)
+        }
+
+        .usage-fill.warn {
+            background: linear-gradient(90deg, var(--yellow), var(--red))
+        }
+
+        .usage-detail {
+            font-size: .78rem;
+            color: var(--muted);
+            margin-top: 6px;
+            display: flex;
+            justify-content: space-between
+        }
+
+        /* 主区 */
+        .main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 20px
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 6px
+        }
+
+        .section-desc {
+            font-size: .85rem;
+            color: var(--muted);
+            margin-bottom: 24px
+        }
+
+        /* 套餐卡片 */
+        .plans {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px
+        }
+
+        @media(max-width:700px) {
+            .plans {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .plan-card {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: var(--r);
+            padding: 28px 24px;
+            position: relative;
+            transition: border-color .2s, transform .15s
+        }
+
+        .plan-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px)
+        }
+
+        .plan-card.current {
+            border-color: var(--green)
+        }
+
+        .plan-card.popular {
+            border-color: var(--accent)
+        }
+
+        .popular-tag {
+            position: absolute;
+            top: -12px;
+            right: 16px;
+            padding: 3px 12px;
+            background: var(--accent);
+            color: #fff;
+            border-radius: 20px;
+            font-size: .7rem;
+            font-weight: 700
+        }
+
+        .current-tag {
+            position: absolute;
+            top: -12px;
+            right: 16px;
+            padding: 3px 12px;
+            background: var(--green);
+            color: #13261a;
+            border-radius: 20px;
+            font-size: .7rem;
+            font-weight: 700
+        }
+
+        .plan-icon {
+            font-size: 2rem;
+            margin-bottom: 8px
+        }
+
+        .plan-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 4px
+        }
+
+        .plan-price {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 4px
+        }
+
+        .plan-price span {
+            font-size: .85rem;
+            font-weight: 400;
+            color: var(--muted)
+        }
+
+        .plan-price-note {
+            font-size: .78rem;
+            color: var(--muted);
+            margin-bottom: 16px
+        }
+
+        .features {
+            list-style: none;
+            margin-bottom: 20px
+        }
+
+        .features li {
+            padding: 5px 0;
+            font-size: .85rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .features li::before {
+            content: '✓';
+            color: var(--green);
+            font-weight: 700;
+            font-size: .9rem
+        }
+
+        .buy-btn {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            text-align: center
+        }
+
+        .buy-btn:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px)
+        }
+
+        .buy-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            transform: none
+        }
+
+        .buy-free {
+            background: #21262d;
+            color: var(--muted);
+            border: 1px solid var(--border)
+        }
+
+        .buy-pro {
+            background: linear-gradient(135deg, #7c6bff, #58a6ff);
+            color: #fff
+        }
+
+        .buy-team {
+            background: linear-gradient(135deg, #d29922, #f0cc60);
+            color: #1a1200
+        }
+
+        /* 支付弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .65);
+            z-index: 100;
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal-overlay.show {
+            display: flex
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            width: 420px;
+            max-width: 92vw;
+            overflow: hidden
+        }
+
+        .modal-head {
+            padding: 20px 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .modal-head h3 {
+            font-size: 1.05rem
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.3rem;
+            cursor: pointer;
+            padding: 4px 8px
+        }
+
+        .modal-body {
+            padding: 16px 24px 24px
+        }
+
+        /* 套餐摘要 */
+        .pay-summary {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 18px
+        }
+
+        .pay-summary .plan-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: .95rem;
+            margin-bottom: 4px
+        }
+
+        .pay-summary .total-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            margin-top: 8px
+        }
+
+        /* 支付方式 */
+        .pay-methods {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px
+        }
+
+        .pay-method {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all .15s
+        }
+
+        .pay-method:hover {
+            border-color: var(--accent)
+        }
+
+        .pay-method.selected {
+            border-color: var(--accent);
+            background: rgba(124, 107, 255, .08)
+        }
+
+        .pay-method .icon {
+            font-size: 2rem;
+            margin-bottom: 6px
+        }
+
+        .pay-method .name {
+            font-size: .88rem;
+            font-weight: 600
+        }
+
+        .pay-method .desc {
+            font-size: .72rem;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        /* 支付按钮 */
+        .pay-confirm {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .pay-confirm.alipay {
+            background: linear-gradient(135deg, #1677ff, #40a9ff);
+            color: #fff
+        }
+
+        .pay-confirm.wechat {
+            background: linear-gradient(135deg, #07c160, #2aae67);
+            color: #fff
+        }
+
+        .pay-confirm:hover {
+            filter: brightness(1.1)
+        }
+
+        .pay-confirm:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        /* 加载态 */
+        .pay-loading {
+            text-align: center;
+            padding: 20px;
+            display: none
+        }
+
+        .pay-loading .spinner {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .7s linear infinite
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* 底部说明 */
+        .footer-note {
+            text-align: center;
+            padding: 40px 20px 30px;
+            font-size: .78rem;
+            color: #3d444d
+        }
+
+        .footer-note a {
+            color: var(--accent);
+            text-decoration: none
+        }
+
+        /* 登录提示 */
+        .login-hint {
+            max-width: 900px;
+            margin: 40px auto;
+            text-align: center;
+            padding: 40px
+        }
+
+        .login-hint h2 {
+            font-size: 1.3rem;
+            margin-bottom: 10px
+        }
+
+        .login-hint p {
+            color: var(--muted);
+            margin-bottom: 20px;
+            font-size: .9rem
+        }
+
+        .login-hint button {
+            padding: 10px 24px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>💎 升级套餐</h1>
+        <div class="user-info" id="userInfo">
+            <span id="userName">加载中…</span>
+            <span class="user-plan plan-free" id="userPlan">—</span>
+        </div>
+    </header>
+
+    <!-- 用量进度条 -->
+    <div class="usage-bar-wrap" id="usageWrap" style="display:none">
+        <div class="usage-card">
+            <div class="usage-header">
+                <span>📊 本月用量</span>
+                <span id="usageText">—</span>
+            </div>
+            <div class="usage-track">
+                <div class="usage-fill ok" id="usageFill" style="width:0%"></div>
+            </div>
+            <div class="usage-detail">
+                <span id="usageLeft">—</span>
+                <span id="usageLimit">—</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main" id="mainContent">
+        <div class="section-title">选择适合你的套餐</div>
+        <div class="section-desc">所有套餐均支持支付宝、微信支付，升级后即时生效</div>
+
+        <div class="plans" id="planCards">
+            <!-- 免费版 -->
+            <div class="plan-card" id="cardFree">
+                <div class="plan-icon">🆓</div>
+                <div class="plan-name">免费版</div>
+                <div class="plan-price">¥0 <span>/ 月</span></div>
+                <div class="plan-price-note">适合个人体验</div>
+                <ul class="features">
+                    <li>6 种语言对</li>
+                    <li>5 分钟/月 通话翻译（试用）</li>
+                    <li>基础词典</li>
+                </ul>
+                <button class="buy-btn buy-free" disabled>当前套餐</button>
+            </div>
+            <!-- 专业版 -->
+            <div class="plan-card popular" id="cardPro">
+                <div class="popular-tag">🔥 最受欢迎</div>
+                <div class="plan-icon">⭐</div>
+                <div class="plan-name">专业版</div>
+                <div class="plan-price">¥99 <span>/ 月</span></div>
+                <div class="plan-price-note">适合外贸从业者</div>
+                <ul class="features">
+                    <li>全部语言对</li>
+                    <li>300 分钟/月 通话翻译 (5h)</li>
+                    <li>外贸词典</li>
+                    <li>历史记录导出</li>
+                </ul>
+                <button class="buy-btn buy-pro" onclick="openPay('pro')">立即升级</button>
+            </div>
+            <!-- 团队版 -->
+            <div class="plan-card" id="cardTeam">
+                <div class="plan-icon">🏢</div>
+                <div class="plan-name">团队版</div>
+                <div class="plan-price">¥499 <span>/ 月</span></div>
+                <div class="plan-price-note">适合中小企业</div>
+                <ul class="features">
+                    <li>5 个席位共享</li>
+                    <li>1500 分钟/月 通话翻译 (25h)</li>
+                    <li>企业词库</li>
+                    <li>API 接入</li>
+                    <li>专属客服</li>
+                </ul>
+                <button class="buy-btn buy-team" onclick="openPay('team')">立即升级</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未登录提示 -->
+    <div class="login-hint" id="loginHint" style="display:none">
+        <h2>🔐 请先登录</h2>
+        <p>登录后即可查看套餐详情并完成升级</p>
+        <button onclick="quickLogin()">⚡ 开发者快速登录</button>
+    </div>
+
+    <!-- 支付弹窗 -->
+    <div class="modal-overlay" id="payModal">
+        <div class="modal">
+            <div class="modal-head">
+                <h3>💳 确认支付</h3>
+                <button class="close-btn" onclick="closePay()">✕</button>
+            </div>
+            <div class="modal-body" id="payBody">
+                <div class="pay-summary">
+                    <div class="plan-line">
+                        <span>套餐</span>
+                        <span id="payPlanName">—</span>
+                    </div>
+                    <div class="plan-line">
+                        <span>计费周期</span>
+                        <span>1 个月</span>
+                    </div>
+                    <div class="total-line">
+                        <span>合计</span>
+                        <span id="payAmount">¥—</span>
+                    </div>
+                </div>
+
+                <div style="font-size:.82rem;color:var(--muted);margin-bottom:10px">选择支付方式</div>
+                <div class="pay-methods">
+                    <div class="pay-method selected" id="methodAlipay" onclick="selectMethod('alipay')">
+                        <div class="icon">💙</div>
+                        <div class="name">支付宝</div>
+                        <div class="desc">支持花呗分期</div>
+                    </div>
+                    <div class="pay-method" id="methodWechat" onclick="selectMethod('wechat')">
+                        <div class="icon">💚</div>
+                        <div class="name">微信支付</div>
+                        <div class="desc">扫码或跳转</div>
+                    </div>
+                </div>
+
+                <button class="pay-confirm alipay" id="payBtn" onclick="doPay()">
+                    使用支付宝支付 ¥<span id="payBtnAmount">—</span>
+                </button>
+            </div>
+
+            <div class="pay-loading" id="payLoading">
+                <div class="spinner"></div>
+                <p style="color:var(--muted);font-size:.88rem;margin-top:12px">正在跳转支付…</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        支付即代表同意 <a href="#">服务条款</a> · 升级后即时生效 · 支持随时退订 <br>
+        如需发票或企业定制方案，请联系 <a href="mailto:support@example.com">support@example.com</a>
+    </div>
+
+    <script>
+        const BASE = window.location.origin;
+        let TOKEN = localStorage.getItem('user_access_token') || '';
+        let currentPlan = 'free';
+        let selectedPlan = 'pro';
+        let selectedMethod = 'alipay';
+
+        const PLAN_INFO = {
+            free: { name: '免费版', price: 0 },
+            pro: { name: '专业版', price: 99 },
+            team: { name: '团队版', price: 499 },
+        };
+
+        // ─── 快速登录（开发模式）────────────────────
+        async function quickLogin() {
+            const r = await fetch(`${BASE}/dev-token`);
+            const d = await r.json();
+            if (r.ok) {
+                TOKEN = d.access_token;
+                localStorage.setItem('user_access_token', TOKEN);
+                location.reload();
+            }
+        }
+
+        // ─── 获取用户信息 ─────────────────────────────
+        async function loadUser() {
+            if (!TOKEN) {
+                document.getElementById('mainContent').style.display = 'none';
+                document.getElementById('loginHint').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                return;
+            }
+            try {
+                const r = await fetch(`${BASE}/api/me`, {
+                    headers: { 'Authorization': `Bearer ${TOKEN}` }
+                });
+                if (!r.ok) throw new Error('未授权');
+                const d = await r.json();
+                currentPlan = d.plan;
+
+                // 更新顶栏
+                document.getElementById('userName').textContent = d.name || d.email || d.phone || '用户';
+                const planEl = document.getElementById('userPlan');
+                planEl.textContent = d.plan_name;
+                planEl.className = `user-plan plan-${d.plan}`;
+
+                // 更新用量条
+                const q = d.quota;
+                if (q.limit_minutes !== null) {
+                    const wrap = document.getElementById('usageWrap');
+                    wrap.style.display = 'block';
+
+                    // NOTE: 统一使用 Xh Ym 格式，与扩展 popup 保持一致
+                    const fmt = (m) => {
+                        if (m == null) return '—';
+                        if (m >= 60) return `${Math.floor(m / 60)}h ${m % 60}m`;
+                        return `${m}m`;
+                    };
+
+                    const pct = Math.min((q.used_minutes / q.limit_minutes) * 100, 100);
+                    document.getElementById('usageFill').style.width = pct + '%';
+                    document.getElementById('usageFill').className = `usage-fill ${pct > 80 ? 'warn' : 'ok'}`;
+                    document.getElementById('usageText').textContent = `${fmt(q.used_minutes)} / ${fmt(q.limit_minutes)}`;
+                    document.getElementById('usageLeft').textContent = `剩余 ${fmt(q.remaining_minutes)}`;
+
+                    // 显示下月重置日期
+                    const now = new Date();
+                    const reset = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                    document.getElementById('usageLimit').textContent =
+                        `${reset.getMonth() + 1}月${reset.getDate()}日重置`;
+                }
+
+                // 更新卡片状态
+                updateCards();
+
+            } catch (e) {
+                TOKEN = '';
+                localStorage.removeItem('user_access_token');
+                document.getElementById('mainContent').style.display = 'none';
+                document.getElementById('loginHint').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+            }
+        }
+
+        function updateCards() {
+            // 清除所有当前标记
+            document.querySelectorAll('.plan-card').forEach(c => {
+                c.classList.remove('current');
+                c.querySelector('.current-tag')?.remove();
+            });
+
+            // 标记当前套餐
+            const curCard = document.getElementById('card' + currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1));
+            if (curCard) {
+                curCard.classList.add('current');
+                curCard.querySelector('.popular-tag')?.remove();
+                const tag = document.createElement('div');
+                tag.className = 'current-tag';
+                tag.textContent = '✓ 当前套餐';
+                curCard.appendChild(tag);
+                const btn = curCard.querySelector('.buy-btn');
+                btn.textContent = '当前套餐';
+                btn.disabled = true;
+            }
+
+            // 更新其他按钮
+            ['pro', 'team'].forEach(p => {
+                if (p === currentPlan) return;
+                const card = document.getElementById('card' + p.charAt(0).toUpperCase() + p.slice(1));
+                if (!card) return;
+                const btn = card.querySelector('.buy-btn');
+                if (currentPlan === 'team' && p === 'pro') {
+                    btn.textContent = '降级';
+                } else {
+                    btn.textContent = '立即升级';
+                }
+                btn.disabled = false;
+            });
+        }
+
+        // ─── 支付弹窗 ─────────────────────────────────
+        function openPay(plan) {
+            if (!TOKEN) { quickLogin(); return; }
+            selectedPlan = plan;
+            const info = PLAN_INFO[plan];
+            document.getElementById('payPlanName').textContent = info.name;
+            document.getElementById('payAmount').textContent = `¥${info.price}`;
+            document.getElementById('payBtnAmount').textContent = info.price;
+            selectMethod('alipay');   // 默认选支付宝
+            document.getElementById('payBody').style.display = 'block';
+            document.getElementById('payLoading').style.display = 'none';
+            document.getElementById('payModal').classList.add('show');
+        }
+
+        function closePay() {
+            document.getElementById('payModal').classList.remove('show');
+        }
+
+        function selectMethod(m) {
+            selectedMethod = m;
+            document.getElementById('methodAlipay').classList.toggle('selected', m === 'alipay');
+            document.getElementById('methodWechat').classList.toggle('selected', m === 'wechat');
+            const btn = document.getElementById('payBtn');
+            const price = PLAN_INFO[selectedPlan].price;
+            if (m === 'alipay') {
+                btn.className = 'pay-confirm alipay';
+                btn.innerHTML = `使用支付宝支付 ¥<span id="payBtnAmount">${price}</span>`;
+            } else {
+                btn.className = 'pay-confirm wechat';
+                btn.innerHTML = `使用微信支付 ¥<span id="payBtnAmount">${price}</span>`;
+            }
+        }
+
+        async function doPay() {
+            const btn = document.getElementById('payBtn');
+            btn.disabled = true;
+            document.getElementById('payBody').style.display = 'none';
+            document.getElementById('payLoading').style.display = 'block';
+
+            try {
+                const r = await fetch(`${BASE}/api/pay/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${TOKEN}`
+                    },
+                    body: JSON.stringify({ plan: selectedPlan, method: selectedMethod })
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.error || '创建订单失败');
+
+                // NOTE: 跳转到支付页面
+                // 生产环境：pay_url 会是支付宝/微信的真实收银台地址
+                // 模拟模式：跳转到本地模拟回调页（自动完成支付）
+                window.location.href = d.pay_url;
+
+            } catch (e) {
+                alert('支付失败: ' + e.message);
+                document.getElementById('payBody').style.display = 'block';
+                document.getElementById('payLoading').style.display = 'none';
+                btn.disabled = false;
+            }
+        }
+
+        // 初始化
+        loadUser();
+    </script>
+</body>
+
+</html>

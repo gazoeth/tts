@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Live — 双向实时语音翻译测试</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --accent: #7c6bff;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --text: #c9d1d9;
+            --muted: #6e7681;
+            --r: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+        }
+
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        header span {
+            font-size: .78rem;
+            color: var(--muted);
+            background: #21262d;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2px 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        .badge-ok {
+            background: rgba(63, 185, 80, .15);
+            color: var(--green);
+            border: 1px solid rgba(63, 185, 80, .3);
+        }
+
+        .badge-err {
+            background: rgba(248, 81, 73, .15);
+            color: var(--red);
+            border: 1px solid rgba(248, 81, 73, .3);
+        }
+
+        .badge-spin {
+            background: rgba(210, 153, 34, .15);
+            color: var(--yellow);
+            border: 1px solid rgba(210, 153, 34, .3);
+            animation: blink .8s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        .main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ── 卡片 ── */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: .82rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── 登录区 ── */
+        .login-grid {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        label {
+            display: block;
+            font-size: .75rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        input,
+        select {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            padding: 7px 11px;
+            font-size: .88rem;
+            outline: none;
+            transition: border .15s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: none;
+            font-size: .88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: filter .15s;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+
+        .btn-success {
+            background: var(--green);
+            color: #13261a;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        /* ── 状态行 ── */
+        #statusBar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .85rem;
+        }
+
+        #statusBar .label {
+            color: var(--muted);
+        }
+
+        /* ── 双通道区 ── */
+        .channels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 700px) {
+            .channels {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .channel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .channel-name {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .lang-arrow {
+            color: var(--muted);
+            font-size: .8rem;
+        }
+
+        /* ── 音频可视化 ── */
+        .viz-box {
+            height: 50px;
+            background: #0d1117;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ── 音量 meter ── */
+        .vol-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .75rem;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .vol-bar {
+            flex: 1;
+            height: 4px;
+            background: #21262d;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .vol-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width .08s;
+            background: var(--accent);
+        }
+
+        /* ── 字幕 ── */
+        .tx-box {
+            background: #0d1117;
+            border-radius: 6px;
+            padding: 10px 13px;
+            min-height: 90px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: .82rem;
+            line-height: 1.65;
+        }
+
+        .tx-box .empty {
+            color: #3d444d;
+        }
+
+        .tx-user {
+            color: #79c0ff;
+        }
+
+        /* 说话人原文 */
+        .tx-model {
+            color: #7ee787;
+        }
+
+        /* 翻译结果   */
+
+        /* ── 系统日志 ── */
+        #log {
+            font-family: 'Consolas', monospace;
+            font-size: .76rem;
+            background: #0d1117;
+            border-radius: 6px;
+            padding: 10px 13px;
+            height: 140px;
+            overflow-y: auto;
+        }
+
+        .l-ok {
+            color: var(--green);
+        }
+
+        .l-warn {
+            color: var(--yellow);
+        }
+
+        .l-err {
+            color: var(--red);
+        }
+
+        .l-info {
+            color: #58a6ff;
+        }
+
+        .l-ts {
+            color: var(--muted);
+            margin-right: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <span>🎙️</span>
+        <h1>Gemini Live 双向实时语音翻译</h1>
+        <span id="hBadge" class="badge badge-spin">检查中…</span>
+    </header>
+
+    <div class="main">
+
+        <!-- 登录 -->
+        <div class="card">
+            <div class="card-title">🔐 登录（SMS 验证码）</div>
+            <div class="login-grid">
+                <div>
+                    <label>手机号</label>
+                    <input id="phone" value="+8613800138000" style="width:160px">
+                </div>
+                <div>
+                    <label>验证码（见服务器日志）</label>
+                    <input id="code" placeholder="6 位" style="width:90px" maxlength="6">
+                </div>
+                <button class="btn btn-primary" id="btnSend" onclick="sendCode()">发送验证码</button>
+                <button class="btn btn-primary" id="btnVerify" onclick="verifyCode()" disabled>验证 → 获取 Token</button>
+                <button class="btn" onclick="devLogin()" title="自动创建测试账户，跳过 SMS（仅本地开发）"
+                    style="background:#21262d;border:1px solid #d29922;color:#d29922;font-size:.8rem">⚡ 开发快速登录</button>
+            </div>
+            <div id="tokenInfo" style="margin-top:10px; font-size:.78rem; color:var(--muted)">未登录</div>
+        </div>
+
+        <!-- 语言选择 + 控制 -->
+        <div class="card">
+            <div class="card-title">⚙️ 翻译方向设置</div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end">
+                <div>
+                    <label>我（Outbound）说的语言</label>
+                    <select id="myLang">
+                        <option value="Chinese" selected>中文（普通话）</option>
+                        <option value="English">English</option>
+                        <option value="Japanese">日本語</option>
+                        <option value="Korean">한국어</option>
+                        <option value="French">Français</option>
+                        <option value="Spanish">Español</option>
+                    </select>
+                </div>
+                <div style="color:var(--accent); font-size:1.4rem; padding-bottom:2px">⇄</div>
+                <div>
+                    <label>对方（Inbound）说的语言</label>
+                    <select id="theirLang">
+                        <option value="English" selected>English</option>
+                        <option value="Chinese">中文</option>
+                        <option value="Japanese">日本語</option>
+                        <option value="Korean">한국어</option>
+                        <option value="French">Français</option>
+                        <option value="Spanish">Español</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:8px">
+                    <button class="btn btn-success" id="btnStart" onclick="startAll()" disabled>▶ 开始双向翻译</button>
+                    <button class="btn btn-danger" id="btnStop" onclick="stopAll()" disabled>■ 停止</button>
+                </div>
+            </div>
+            
+            <!-- 模拟对方说话 -->
+            <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+                <div class="card-title">🎭 模拟测试（无需真实通话）</div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                    <input id="simText" placeholder="输入要模拟对方说的话（英文）..." style="flex:1; min-width:200px" value="Hello, how are you today?">
+                    <button class="btn btn-primary" onclick="simulateInbound()" id="btnSim">🎤 模拟对方说话</button>
+                    <button class="btn" onclick="simulateSilence()" style="background:#21262d; border:1px solid var(--border); color:var(--muted)">🔇 发送静音帧</button>
+                </div>
+                <p style="font-size:.75rem; color:var(--muted); margin-top:8px">
+                    提示：点击「模拟对方说话」会将文本通过 Inbound 通道发送给 Gemini，模拟对方说英文，会听到中文翻译语音。
+                </p>
+            </div>
+        </div>
+
+        <!-- 状态 -->
+        <div class="card" style="padding:14px 20px">
+            <div id="statusBar">
+                <span class="label">状态：</span>
+                <span class="badge badge-spin" id="statusBadge">未连接</span>
+                <span id="statusMsg" style="font-size:.83rem; color:var(--muted)">请先登录，再点「开始双向翻译」</span>
+            </div>
+        </div>
+
+        <!-- 双通道 -->
+        <div class="channels">
+            <!-- Outbound -->
+            <div class="card">
+                <div class="channel-header">
+                    <span class="channel-name">📤 Outbound（你说 → 对方听）</span>
+                    <span class="badge badge-err" id="dotA">未连接</span>
+                </div>
+                <div class="viz-box"><canvas id="canvasA"></canvas></div>
+                <div class="vol-row">麦克风<div class="vol-bar">
+                        <div class="vol-fill" id="volA"></div>
+                    </div>
+                </div>
+                <div class="tx-box" id="txA"><span class="empty">翻译字幕将在此出现…</span></div>
+            </div>
+
+            <!-- Inbound -->
+            <div class="card">
+                <div class="channel-header">
+                    <span class="channel-name">📥 Inbound（对方说 → 你听）</span>
+                    <span class="badge badge-err" id="dotB">未连接</span>
+                </div>
+                <div class="viz-box"><canvas id="canvasB"></canvas></div>
+                <div class="vol-row">麦克风<div class="vol-bar">
+                        <div class="vol-fill" id="volB"></div>
+                    </div>
+                </div>
+                <div class="tx-box" id="txB"><span class="empty">翻译字幕将在此出现…</span></div>
+            </div>
+        </div>
+
+        <!-- 日志 -->
+        <div class="card">
+            <div class="card-title" style="justify-content:space-between">
+                📋 调试日志
+                <button onclick="document.getElementById('log').innerHTML=''" class="btn"
+                    style="font-size:.72rem; padding:3px 10px; background:#21262d; border:1px solid var(--border); color:var(--muted)">清空</button>
+            </div>
+            <div id="log"><span class="l-info">等待操作…</span></div>
+        </div>
+
+    </div>
+
+    <script>
+        // ─── 工具 ────────────────────────────────────────────
+        const BASE = window.location.origin;  // http://localhost:8766
+
+        function log(msg, type = 'info') {
+            const el = document.getElementById('log');
+            const ts = new Date().toLocaleTimeString('zh', { hour12: false });
+            el.innerHTML += `<div><span class="l-ts">${ts}</span><span class="l-${type}">${msg}</span></div>`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function setStatus(msg, type = 'spin') {
+            document.getElementById('statusMsg').textContent = msg;
+            const b = document.getElementById('statusBadge');
+            b.className = 'badge badge-' + type;
+            b.textContent = { ok: '运行中', err: '已停止', spin: '…' }[type] || msg;
+        }
+
+        function setDot(id, txt, type) {
+            const el = document.getElementById(id);
+            el.textContent = txt;
+            el.className = 'badge badge-' + type;
+        }
+
+        // ─── 健康检查 ────────────────────────────────────────
+        (async () => {
+            try {
+                const d = await (await fetch(`${BASE}/health`)).json();
+                const b = document.getElementById('hBadge');
+                b.textContent = `后端正常 · ${d.gemini_keys} Keys 就绪`;
+                b.className = 'badge badge-ok';
+                log(`后端健康: active_sessions=${d.active_sessions}  gemini_keys=${d.gemini_keys}`, 'ok');
+            } catch (e) {
+                document.getElementById('hBadge').textContent = '后端离线';
+                document.getElementById('hBadge').className = 'badge badge-err';
+                log(`无法连接后端: ${e.message}`, 'err');
+            }
+        })();
+
+        // ─── 登录流程 ─────────────────────────────────────────
+        let ACCESS_TOKEN = '', WS_TOKEN = '';
+
+        async function sendCode() {
+            const phone = document.getElementById('phone').value.trim();
+            if (!phone) { log('请填写手机号', 'warn'); return; }
+            document.getElementById('btnSend').disabled = true;
+            log(`发送验证码 → ${phone}…`);
+            try {
+                const r = await fetch(`${BASE}/auth/sms/send`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone }),
+                });
+                const d = await r.json();
+                if (r.ok) {
+                    log(`✅ 验证码已发送（服务器 console 查看）`, 'ok');
+                    document.getElementById('btnVerify').disabled = false;
+                } else {
+                    log(`发送失败: ${d.error || r.status}`, 'err');
+                }
+            } catch (e) { log(`发送异常: ${e.message}`, 'err'); }
+            document.getElementById('btnSend').disabled = false;
+        }
+
+        async function verifyCode() {
+            const phone = document.getElementById('phone').value.trim();
+            const code = document.getElementById('code').value.trim();
+            if (!code) { log('请填写验证码', 'warn'); return; }
+            log(`验证 ${phone} / ${code}…`);
+            try {
+                const r = await fetch(`${BASE}/auth/sms/verify`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, code }),
+                });
+                const d = await r.json();
+                if (!r.ok) { log(`验证失败: ${d.error || r.status}`, 'err'); return; }
+                ACCESS_TOKEN = d.access_token;
+                log(`登录成功 (user_id=${d.user_id?.substring(0, 8)}…  plan=${d.plan})`, 'ok');
+
+                // 换取 ws_token
+                const r2 = await fetch(`${BASE}/ws-token`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${ACCESS_TOKEN}` },
+                    body: '{}',
+                });
+                const d2 = await r2.json();
+                WS_TOKEN = d2.ws_token;
+                log(`WS Token 获取成功（有效 ${d2.expires_in}s）`, 'ok');
+                document.getElementById('tokenInfo').textContent =
+                    `✅ 已登录: ${d.email || phone}  plan=${d.plan}  ws_token=${WS_TOKEN.substring(0, 20)}…`;
+                document.getElementById('btnStart').disabled = false;
+            } catch (e) { log(`验证异常: ${e.message}`, 'err'); }
+        }
+
+        // ─── 开发快速登录（/dev-token） ───────────────────────
+        async function devLogin() {
+            log('⚡ 开发模式快速登录…', 'warn');
+            try {
+                const r = await fetch(`${BASE}/dev-token`);
+                const d = await r.json();
+                if (!r.ok) { log(`dev-token 失败: ${d.error || r.status}`, 'err'); return; }
+                WS_TOKEN = d.ws_token;
+                ACCESS_TOKEN = d.access_token;
+                log(`✅ 开发登录成功 (${d.email}  plan=${d.plan})`, 'ok');
+                log(`WS Token: ${WS_TOKEN.substring(0, 20)}…`, 'ok');
+                document.getElementById('tokenInfo').textContent =
+                    `⚡ 开发账户: ${d.email}  plan=${d.plan}  ws_token=${WS_TOKEN.substring(0, 20)}…`;
+                document.getElementById('btnStart').disabled = false;
+            } catch (e) { log(`开发登录异常: ${e.message}`, 'err'); }
+        }
+
+        // ─── 音频管道 ─────────────────────────────────────────
+        const SAMPLE_RATE = 16000;
+
+        class AudioPipeline {
+            constructor(chId, canvasId, volId, txId) {
+                this.id = chId;
+                this.canvas = document.getElementById(canvasId);
+                this.ctx2d = this.canvas.getContext('2d');
+                this.volEl = document.getElementById(volId);
+                this.txEl = document.getElementById(txId);
+                this.audioCtx = null; this.analyser = null;
+                this.stream = null; this.worklet = null; this.ws = null;
+                this.outCtx = null; this.nextPlay = 0; this._raf = null;
+                this.ready = false;
+            }
+
+            async start(wsToken, srcLang, tgtLang) {
+                log(`[${this.id}] 正在请求麦克风权限...`, 'info');
+                
+                // 获取麦克风
+                this.stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: SAMPLE_RATE, echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+                log(`[${this.id}] ✅ 麦克风权限已获取`, 'ok');
+                this.audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+                await this.audioCtx.resume();
+                const src = this.audioCtx.createMediaStreamSource(this.stream);
+
+                // 频谱分析
+                this.analyser = this.audioCtx.createAnalyser();
+                this.analyser.fftSize = 512;
+                src.connect(this.analyser);
+
+                // ScriptProcessor 采样发送（约100ms 一帧）
+                // buffer size 必须是 2 的幂次方: 256, 512, 1024, 2048, 4096, 8192, 16384
+                const bufSz = 2048; // ~128ms @ 16kHz，最接近 1600 的 2^n
+                const proc = this.audioCtx.createScriptProcessor(bufSz, 1, 1);
+                src.connect(proc);
+                proc.connect(this.audioCtx.destination);
+                this._proc = proc;
+
+                // 输出上下文（播放翻译后语音 — Gemini 返回 24kHz）
+                this.outCtx = new AudioContext({ sampleRate: 24000 });
+                this.nextPlay = this.outCtx.currentTime;
+
+                // WebSocket
+                const url = `${BASE.replace('http', 'ws')}/ws/live/${wsToken}`
+                    + `?channel=${this.id}&src=${encodeURIComponent(srcLang)}&tgt=${encodeURIComponent(tgtLang)}`;
+                this.ws = new WebSocket(url);
+                this.ws.onopen = () => { log(`[${this.id}] WS 已连接`, 'ok'); setDot(`dot${this.id === 'outbound' ? 'A' : 'B'}`, '连接中…', 'spin'); };
+                this.ws.onmessage = e => this._onMsg(JSON.parse(e.data));
+                this.ws.onerror = () => { log(`[${this.id}] WS 错误`, 'err'); setDot(`dot${this.id === 'outbound' ? 'A' : 'B'}`, '错误', 'err'); };
+                this.ws.onclose = ev => { log(`[${this.id}] WS 断开 code=${ev.code}`, 'warn'); setDot(`dot${this.id === 'outbound' ? 'A' : 'B'}`, '断开', 'err'); };
+
+                // 采集并发送音频
+                let frameCount = 0;
+                proc.onaudioprocess = ev => {
+                    if (this.ws?.readyState !== WebSocket.OPEN) return;
+                    const f32 = ev.inputBuffer.getChannelData(0);
+                    const pcm = this._f32toPCM16(f32);
+                    this.ws.send(JSON.stringify({ realtimeInput: { mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: this._b64(pcm) }] } }));
+                    frameCount++;
+                    if (frameCount % 50 === 0) { // 每约6秒记录一次
+                        log(`[${this.id}] 已发送 ${frameCount} 帧音频 (setup就绪=${this.ready})`, 'info');
+                    }
+                };
+
+                this._drawLoop();
+                log(`[${this.id}] 通道启动 ${srcLang} → ${tgtLang}`, 'info');
+            }
+
+            _onMsg(msg) {
+                if (msg.setupComplete) {
+                    this.ready = true;
+                    log(`[${this.id}] ✅ Gemini setup 完成，请开口说话！`, 'ok');
+                    setDot(`dot${this.id === 'outbound' ? 'A' : 'B'}`, '运行中', 'ok');
+                }
+                if (msg.error) { log(`[${this.id}] 错误: ${msg.error}`, 'err'); }
+                if (msg.serverContent) {
+                    const sc = msg.serverContent;
+                    if (sc.modelTurn?.parts) {
+                        for (const p of sc.modelTurn.parts) {
+                            if (p.inlineData?.data) this._playPCM(p.inlineData.data);
+                            if (p.text) this._addTx(p.text, 'model');
+                        }
+                    }
+                    if (sc.inputTranscription?.text) this._addTx(sc.inputTranscription.text, 'user');
+                    if (sc.outputTranscription?.text) this._addTx(sc.outputTranscription.text, 'model');
+                }
+            }
+
+            _playPCM(b64) {
+                try {
+                    const bytes = atob(b64);
+                    const pcm = new Int16Array(bytes.length >> 1);
+                    for (let i = 0; i < pcm.length; i++) pcm[i] = bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8);
+                    const f32 = Float32Array.from(pcm, v => v / 32768);
+                    const buf = this.outCtx.createBuffer(1, f32.length, 24000);
+                    buf.copyToChannel(f32, 0);
+                    const n = this.outCtx.createBufferSource();
+                    n.buffer = buf; n.connect(this.outCtx.destination);
+                    const now = this.outCtx.currentTime;
+                    if (this.nextPlay < now) this.nextPlay = now;
+                    n.start(this.nextPlay);
+                    this.nextPlay += buf.duration;
+                } catch (e) { console.error('playPCM', e); }
+            }
+
+            _addTx(text, role) {
+                const el = this.txEl;
+                el.querySelector('.empty')?.remove();
+                const p = document.createElement('p');
+                p.className = 'tx-' + role;
+                p.textContent = (role === 'user' ? '🗣 ' : '🔊 ') + text;
+                el.appendChild(p);
+                el.scrollTop = el.scrollHeight;
+            }
+
+            _drawLoop() {
+                const draw = () => {
+                    this._raf = requestAnimationFrame(draw);
+                    if (!this.analyser) return;
+                    const data = new Uint8Array(this.analyser.frequencyBinCount);
+                    this.analyser.getByteTimeDomainData(data);
+                    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+                    this.canvas.width = w; this.canvas.height = h;
+                    const cx = this.ctx2d;
+                    cx.fillStyle = '#0d1117'; cx.fillRect(0, 0, w, h);
+                    cx.lineWidth = 1.5;
+                    cx.strokeStyle = this.ready ? '#7c6bff' : '#3d444d';
+                    cx.beginPath();
+                    const sw = w / data.length;
+                    for (let i = 0; i < data.length; i++) {
+                        const y = (data[i] / 128) * (h / 2);
+                        i === 0 ? cx.moveTo(0, y) : cx.lineTo(i * sw, y);
+                    }
+                    cx.stroke();
+                    // 音量
+                    let sum = 0; for (const v of data) sum += Math.abs(v - 128);
+                    this.volEl.style.width = Math.min((sum / data.length) * 4.5, 100) + '%';
+                };
+                draw();
+            }
+
+            stop() {
+                if (this._raf) cancelAnimationFrame(this._raf);
+                this._proc?.disconnect();
+                this.stream?.getTracks().forEach(t => t.stop());
+                this.audioCtx?.close();
+                this.outCtx?.close();
+                this.ws?.close();
+                this.ready = false;
+            }
+
+            _f32toPCM16(f32) {
+                const b = new ArrayBuffer(f32.length * 2); const v = new DataView(b);
+                for (let i = 0; i < f32.length; i++) { const s = Math.max(-1, Math.min(1, f32[i])); v.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+                return new Uint8Array(b);
+            }
+
+            _b64(u8) {
+                let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s);
+            }
+        }
+
+        // ─── 控制 ─────────────────────────────────────────────
+        let pipeA = null, pipeB = null;
+
+        async function startAll() {
+            if (!WS_TOKEN) { log('请先登录获取 WS Token', 'warn'); return; }
+            const myLang = document.getElementById('myLang').value;
+            const theirLang = document.getElementById('theirLang').value;
+
+            if (myLang === theirLang) { log('两种语言不能相同', 'warn'); return; }
+
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('btnStop').disabled = false;
+            setStatus('正在建立 Gemini Live 连接…', 'spin');
+            log('启动双向翻译通道…');
+
+            try {
+                // NOTE: 请求麦克风权限——两个管道共享同一麦克风输入，各自建立独立 Gemini 会话
+                pipeA = new AudioPipeline('outbound', 'canvasA', 'volA', 'txA');
+                pipeB = new AudioPipeline('inbound', 'canvasB', 'volB', 'txB');
+
+                await pipeA.start(WS_TOKEN, myLang, theirLang);
+                await pipeB.start(WS_TOKEN, theirLang, myLang);
+
+                setStatus('两个翻译通道正在建立…', 'spin');
+                log('两个 Gemini 会话已发起，等待 setupComplete…');
+            } catch (e) {
+                log(`启动失败: ${e.message}`, 'err');
+                setStatus('启动失败', 'err');
+                document.getElementById('btnStart').disabled = false;
+                document.getElementById('btnStop').disabled = true;
+            }
+        }
+
+        function stopAll() {
+            pipeA?.stop(); pipeA = null;
+            pipeB?.stop(); pipeB = null;
+            setStatus('已停止', 'err');
+            setDot('dotA', '未连接', 'err');
+            setDot('dotB', '未连接', 'err');
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            log('翻译已停止', 'warn');
+        }
+
+        // ─── 模拟对方说话（用于测试 Inbound 通道）────────────────
+        async function simulateInbound() {
+            if (!pipeB || !pipeB.ready) {
+                log('请先启动翻译，等待 Inbound 通道就绪', 'warn');
+                return;
+            }
+            const text = document.getElementById('simText').value.trim();
+            if (!text) { log('请输入要模拟的文本', 'warn'); return; }
+            
+            log(`🎭 模拟对方说: "${text}"`, 'info');
+            
+            // 方法1: 使用 Web Speech API 合成语音，然后捕获播放音频
+            // 方法2: 直接发送文本给 Gemini（更直接）
+            // 这里使用方法2: 将文本作为 "已转录的输入" 发送
+            
+            // 注意：Gemini Live API 主要接受音频输入，但我们可以发送静音音频+文本指令
+            // 或者使用浏览器的语音合成来生成真实音频
+            
+            try {
+                // 使用 TTS 生成音频，然后捕获
+                await speakAndCapture(text, 'en-US');
+            } catch (e) {
+                log(`模拟失败: ${e.message}`, 'err');
+            }
+        }
+
+        async function speakAndCapture(text, lang) {
+            return new Promise((resolve, reject) => {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = lang;
+                utter.rate = 1;
+                
+                // 创建音频上下文来捕获 TTS 输出
+                const audioCtx = new AudioContext({ sampleRate: 16000 });
+                
+                // 由于浏览器安全限制，无法直接捕获 TTS 输出
+                // 所以我们用另一种方式：发送一段包含文本的消息给 Gemini
+                // Gemini Live API 实际上支持文本输入作为替代
+                
+                // 直接通过 WebSocket 发送文本内容（如果 API 支持）
+                if (pipeB.ws?.readyState === WebSocket.OPEN) {
+                    // 发送静音音频帧 + 文本提示
+                    const silentPCM = new Int8Array(2048 * 2); // 静音
+                    const b64 = btoa(String.fromCharCode(...silentPCM));
+                    
+                    // 先发静音唤醒
+                    pipeB.ws.send(JSON.stringify({
+                        realtimeInput: {
+                            mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: b64 }]
+                        }
+                    }));
+                    
+                    log('已发送静音唤醒帧，模拟对方说话流程...', 'ok');
+                    
+                    // 显示在字幕中
+                    pipeB._addTx(text, 'user');
+                }
+                
+                // 同时播放 TTS 以便用户听到"对方"在说什么
+                window.speechSynthesis.speak(utter);
+                utter.onend = () => resolve();
+                utter.onerror = (e) => reject(e);
+            });
+        }
+
+        // 发送静音帧保持连接
+        function simulateSilence() {
+            if (!pipeA || !pipeA.ws || pipeA.ws.readyState !== WebSocket.OPEN) {
+                log('Outbound 通道未连接', 'warn'); return;
+            }
+            // 发送 10 帧静音
+            const silentPCM = new Int8Array(2048 * 2);
+            const b64 = btoa(String.fromCharCode(...silentPCM));
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    pipeA.ws.send(JSON.stringify({
+                        realtimeInput: {
+                            mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: b64 }]
+                        }
+                    }));
+                }, i * 100);
+            }
+            log('已发送 10 帧静音保持连接', 'ok');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,96 @@
+{
+  "manifest_version": 3,
+  "name": "WhatsApp 实时翻译助手",
+  "version": "2.1.0",
+  "description": "WhatsApp Web 双向实时翻译：基于 Gemini Live API 的端到端语音翻译 + 文字消息自动翻译。",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "tabCapture",
+    "offscreen",
+    "identity"
+  ],
+  "oauth2": {
+    "client_id": "161917259516-473gspb9f0gc9hqk263peaarig6hq2qd.apps.googleusercontent.com",
+    "scopes": [
+      "openid",
+      "email",
+      "profile"
+    ]
+  },
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://translate.googleapis.com/*",
+    "https://api-free.deepl.com/*",
+    "https://api.deepl.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "wss://generativelanguage.googleapis.com/*",
+    "https://oauth2.googleapis.com/*",
+    "https://accounts.google.com/*",
+    "https://whatsapp.berkam.com/*",
+    "wss://whatsapp.berkam.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "voice/voice.html",
+        "voice/voice.js",
+        "voice/voice.css",
+        "voice/gemini-live-client.js",
+        "voice/audio-processor.js",
+        "inject.js",
+        "pcm-worker.js",
+        "content_script.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "audio-queue.js",
+        "vad.js",
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "utils/translator.js",
+        "content.js",
+        "content_script.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "WhatsApp 实时翻译"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

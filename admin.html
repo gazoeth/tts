@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 — WhatsApp 实时翻译</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --accent: #7c6bff;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --text: #c9d1d9;
+            --muted: #6e7681;
+            --r: 10px
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh
+        }
+
+        /* 登录屏 */
+        .login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh
+        }
+
+        .login-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 40px;
+            width: 380px;
+            text-align: center
+        }
+
+        .login-box h1 {
+            font-size: 1.3rem;
+            margin-bottom: 8px
+        }
+
+        .login-box p {
+            font-size: .82rem;
+            color: var(--muted);
+            margin-bottom: 24px
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: .95rem;
+            outline: none;
+            margin-bottom: 16px
+        }
+
+        .login-box input:focus {
+            border-color: var(--accent)
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 10px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .login-box button:hover {
+            filter: brightness(1.15)
+        }
+
+        .login-box .err {
+            color: var(--red);
+            font-size: .8rem;
+            margin-top: 10px
+        }
+
+        /* 主布局 */
+        .app {
+            display: none
+        }
+
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        header h1 {
+            font-size: 1.1rem;
+            font-weight: 700
+        }
+
+        header .right {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        header .right button {
+            padding: 5px 14px;
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 6px;
+            font-size: .78rem;
+            cursor: pointer
+        }
+
+        /* Tab 导航 */
+        .tabs {
+            display: flex;
+            gap: 0;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px
+        }
+
+        .tab {
+            padding: 12px 20px;
+            font-size: .88rem;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all .15s
+        }
+
+        .tab:hover {
+            color: var(--text)
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            font-weight: 600
+        }
+
+        /* 内容区 */
+        .content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        .panel {
+            display: none
+        }
+
+        .panel.active {
+            display: block
+        }
+
+        /* 卡片 */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 20px;
+            margin-bottom: 16px
+        }
+
+        .card-title {
+            font-size: .82rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 14px
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 20px;
+            text-align: center
+        }
+
+        .stat-val {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 4px
+        }
+
+        .stat-label {
+            font-size: .78rem;
+            color: var(--muted)
+        }
+
+        /* 表格 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .85rem
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--muted);
+            font-weight: 600;
+            font-size: .76rem;
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(48, 54, 61, .5)
+        }
+
+        tr:hover td {
+            background: rgba(124, 107, 255, .04)
+        }
+
+        /* 按钮组 */
+        .btn {
+            padding: 5px 12px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            font-size: .78rem;
+            cursor: pointer;
+            background: #21262d;
+            color: var(--text);
+            transition: filter .15s
+        }
+
+        .btn:hover {
+            filter: brightness(1.2)
+        }
+
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: .72rem
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+
+        .btn-green {
+            background: var(--green);
+            border-color: var(--green);
+            color: #13261a
+        }
+
+        .btn-red {
+            background: var(--red);
+            border-color: var(--red);
+            color: #fff
+        }
+
+        .btn-yellow {
+            background: var(--yellow);
+            border-color: var(--yellow);
+            color: #1a1200
+        }
+
+        /* 搜索栏 */
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .search-bar input {
+            flex: 1;
+            min-width: 200px;
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: .88rem;
+            outline: none
+        }
+
+        .search-bar input:focus {
+            border-color: var(--accent)
+        }
+
+        .search-bar select {
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: .88rem;
+            outline: none
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: .82rem;
+            color: var(--muted)
+        }
+
+        .pagination button {
+            padding: 5px 12px;
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: .8rem
+        }
+
+        .pagination button:disabled {
+            opacity: .3;
+            cursor: not-allowed
+        }
+
+        .pagination button.cur {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .6);
+            z-index: 100;
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal-overlay.show {
+            display: flex
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 28px;
+            width: 420px;
+            max-width: 90vw
+        }
+
+        .modal h3 {
+            font-size: 1rem;
+            margin-bottom: 16px
+        }
+
+        .modal label {
+            display: block;
+            font-size: .78rem;
+            color: var(--muted);
+            margin: 10px 0 4px
+        }
+
+        .modal input,
+        .modal select,
+        .modal textarea {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: .88rem;
+            outline: none
+        }
+
+        .modal .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: .72rem;
+            font-weight: 600
+        }
+
+        .badge-free {
+            background: rgba(63, 185, 80, .15);
+            color: var(--green);
+            border: 1px solid rgba(63, 185, 80, .3)
+        }
+
+        .badge-pro {
+            background: rgba(124, 107, 255, .15);
+            color: var(--accent);
+            border: 1px solid rgba(124, 107, 255, .3)
+        }
+
+        .badge-team {
+            background: rgba(210, 153, 34, .15);
+            color: var(--yellow);
+            border: 1px solid rgba(210, 153, 34, .3)
+        }
+
+        .badge-inactive {
+            background: rgba(248, 81, 73, .15);
+            color: var(--red);
+            border: 1px solid rgba(248, 81, 73, .3)
+        }
+
+        /* 配额设置 */
+        .plan-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px
+        }
+
+        .plan-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 20px
+        }
+
+        .plan-card h3 {
+            font-size: 1rem;
+            margin-bottom: 12px
+        }
+
+        .plan-card .field {
+            margin-bottom: 10px
+        }
+
+        .plan-card .field label {
+            display: block;
+            font-size: .76rem;
+            color: var(--muted);
+            margin-bottom: 4px
+        }
+
+        .plan-card .field input {
+            width: 100%;
+            padding: 7px 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: .88rem;
+            outline: none
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 登录屏 -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <h1>🔐 管理后台</h1>
+            <p>WhatsApp 实时翻译管理系统</p>
+            <input type="password" id="adminPw" placeholder="管理员密码" onkeydown="if(event.key==='Enter')doLogin()">
+            <button onclick="doLogin()">登 录</button>
+            <div class="err" id="loginErr"></div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app" id="mainApp">
+        <header>
+            <h1>📊 管理后台</h1>
+            <div class="right">
+                <span style="font-size:.78rem;color:var(--muted)" id="adminInfo"></span>
+                <button onclick="doLogout()">退出</button>
+            </div>
+        </header>
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📈 仪表盘</div>
+            <div class="tab" data-tab="users" onclick="switchTab('users')">👥 用户管理</div>
+            <div class="tab" data-tab="plans" onclick="switchTab('plans')">⚙️ 配额设置</div>
+        </div>
+        <div class="content">
+
+            <!-- 仪表盘 -->
+            <div class="panel active" id="panelDashboard">
+                <div class="stats-grid" id="statsGrid"></div>
+                <div class="card">
+                    <div class="card-title">套餐分布</div>
+                    <div id="planDist" style="font-size:.88rem"></div>
+                </div>
+            </div>
+
+            <!-- 用户管理 -->
+            <div class="panel" id="panelUsers">
+                <div class="search-bar">
+                    <input id="userSearch" placeholder="搜索邮箱 / 手机号 / 姓名 / ID…"
+                        onkeydown="if(event.key==='Enter')loadUsers()">
+                    <select id="planFilter" onchange="loadUsers()">
+                        <option value="">全部套餐</option>
+                        <option value="free">免费版</option>
+                        <option value="pro">专业版</option>
+                        <option value="team">团队版</option>
+                    </select>
+                    <button class="btn btn-accent" onclick="loadUsers()">🔍 搜索</button>
+                </div>
+                <div class="card" style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户</th>
+                                <th>套餐</th>
+                                <th>当月用量</th>
+                                <th>状态</th>
+                                <th>登录方式</th>
+                                <th>注册时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTbody"></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="usersPagination"></div>
+            </div>
+
+            <!-- 配额设置 -->
+            <div class="panel" id="panelPlans">
+                <div class="plan-grid" id="planGrid"></div>
+                <div style="margin-top:16px;text-align:right">
+                    <button class="btn btn-green" onclick="savePlans()" style="padding:8px 24px;font-size:.9rem">💾
+                        保存配额设置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 充值弹窗 -->
+    <div class="modal-overlay" id="quotaModal">
+        <div class="modal">
+            <h3>💰 充值 / 调整用量</h3>
+            <input type="hidden" id="quotaUid">
+            <div id="quotaUserInfo" style="font-size:.82rem;color:var(--muted);margin-bottom:12px"></div>
+            <label>充值分钟数（正数充值，负数扣减）</label>
+            <input type="number" id="quotaMinutes" value="100" style="margin-bottom:8px">
+            <label>备注</label>
+            <input id="quotaReason" value="管理员手动充值" placeholder="操作原因">
+            <div class="actions">
+                <button class="btn" onclick="closeModal('quotaModal')">取消</button>
+                <button class="btn btn-green" onclick="submitQuota()">确认充值</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改套餐弹窗 -->
+    <div class="modal-overlay" id="planModal">
+        <div class="modal">
+            <h3>🔄 修改用户套餐</h3>
+            <input type="hidden" id="planUid">
+            <div id="planUserInfo" style="font-size:.82rem;color:var(--muted);margin-bottom:12px"></div>
+            <label>新套餐</label>
+            <select id="planSelect">
+                <option value="free">免费版（free）</option>
+                <option value="pro">专业版（pro）</option>
+                <option value="team">团队版（team）</option>
+            </select>
+            <div class="actions">
+                <button class="btn" onclick="closeModal('planModal')">取消</button>
+                <button class="btn btn-accent" onclick="submitPlan()">确认修改</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE = window.location.origin;
+        let TOKEN = localStorage.getItem('admin_token') || '';
+        let currentPage = 1;
+
+        // ─── 请求工具 ──────────────────────────────────
+        async function api(path, opts = {}) {
+            const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+            if (TOKEN) headers['X-Admin-Token'] = TOKEN;
+            const r = await fetch(`${BASE}${path}`, { ...opts, headers });
+            if (r.status === 403) { doLogout(); throw new Error('身份过期'); }
+            return r;
+        }
+
+        // ─── 登录（前端 SHA-256 加密，不明文传输密码）───
+        async function sha256(msg) {
+            const buf = await crypto.subtle.digest('SHA-256',
+                new TextEncoder().encode(msg));
+            return [...new Uint8Array(buf)]
+                .map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        async function doLogin() {
+            const pw = document.getElementById('adminPw').value;
+            // NOTE: 与后端一致的 hash 算法: sha256("admin:" + password)[:32]
+            const hashed = (await sha256('admin:' + pw)).substring(0, 32);
+            const r = await fetch(`${BASE}/admin/auth`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hashed_token: hashed })
+            });
+            const d = await r.json();
+            if (!r.ok) { document.getElementById('loginErr').textContent = d.error || '登录失败'; return; }
+            TOKEN = d.token;
+            localStorage.setItem('admin_token', TOKEN);
+            showApp();
+        }
+
+        function doLogout() {
+            TOKEN = '';
+            localStorage.removeItem('admin_token');
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+
+        async function showApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('adminInfo').textContent = '已登录';
+            loadDashboard();
+        }
+
+        // 自动登录
+        if (TOKEN) {
+            api('/admin/api/dashboard').then(r => {
+                if (r.ok) showApp(); else doLogout();
+            }).catch(() => doLogout());
+        }
+
+        // ─── Tab 切换 ──────────────────────────────────
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+            if (name === 'dashboard') loadDashboard();
+            if (name === 'users') loadUsers();
+            if (name === 'plans') loadPlansConfig();
+        }
+
+        // ─── 仪表盘 ────────────────────────────────────
+        async function loadDashboard() {
+            const r = await api('/admin/api/dashboard');
+            const d = await r.json();
+            const grid = document.getElementById('statsGrid');
+            grid.innerHTML = `
+    <div class="stat-card"><div class="stat-val">${d.total_users}</div><div class="stat-label">总用户数</div></div>
+    <div class="stat-card"><div class="stat-val">${d.active_users}</div><div class="stat-label">活跃用户</div></div>
+    <div class="stat-card"><div class="stat-val">${d.new_this_month}</div><div class="stat-label">本月新增</div></div>
+    <div class="stat-card"><div class="stat-val">${d.active_sessions}</div><div class="stat-label">活跃会话</div></div>
+    <div class="stat-card"><div class="stat-val">${d.gemini_keys}</div><div class="stat-label">Gemini Keys</div></div>
+  `;
+            const dist = document.getElementById('planDist');
+            const pc = d.plan_counts || {};
+            dist.innerHTML = Object.entries(pc).map(([k, v]) =>
+                `<span class="badge badge-${k}" style="margin-right:12px">${k}</span> ${v} 人`
+            ).join('&nbsp;&nbsp;&nbsp;') || '<span style="color:var(--muted)">暂无用户</span>';
+        }
+
+        // ─── 用户管理 ───────────────────────────────────
+        async function loadUsers(page) {
+            if (page) currentPage = page;
+            const q = document.getElementById('userSearch').value;
+            const plan = document.getElementById('planFilter').value;
+            const r = await api(`/admin/api/users?q=${encodeURIComponent(q)}&plan=${plan}&page=${currentPage}&size=15`);
+            const d = await r.json();
+
+            const tbody = document.getElementById('usersTbody');
+            tbody.innerHTML = d.users.map(u => `<tr>
+    <td>
+      <div style="font-weight:600">${u.name || '—'}</div>
+      <div style="font-size:.75rem;color:var(--muted)">${u.email || u.phone || u.id.substring(0, 8) + '…'}</div>
+    </td>
+    <td><span class="badge badge-${u.plan}">${u.plan}</span></td>
+    <td>${u.used_minutes} 分钟</td>
+    <td>${u.is_active ? '<span style="color:var(--green)">✓ 正常</span>' : '<span class="badge badge-inactive">禁用</span>'}</td>
+    <td style="font-size:.78rem;color:var(--muted)">${u.auth_provider}</td>
+    <td style="font-size:.78rem;color:var(--muted)">${u.created_at ? new Date(u.created_at).toLocaleDateString('zh') : '—'}</td>
+    <td>
+      <button class="btn btn-sm" onclick="openPlanModal('${u.id}','${u.email || u.phone || ""}','${u.plan}')">套餐</button>
+      <button class="btn btn-sm btn-green" onclick="openQuotaModal('${u.id}','${u.email || u.phone || ""}')">充值</button>
+      <button class="btn btn-sm btn-yellow" onclick="toggleUser('${u.id}')">${u.is_active ? '禁用' : '启用'}</button>
+      <button class="btn btn-sm btn-red" onclick="deleteUser('${u.id}','${u.email || u.phone || ""}')">删除</button>
+    </td>
+  </tr>`).join('');
+
+            // 分页
+            const pg = document.getElementById('usersPagination');
+            if (d.pages <= 1) { pg.innerHTML = `共 ${d.total} 条`; return; }
+            let h = `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="loadUsers(${currentPage - 1})">« 上一页</button>`;
+            h += ` 第 ${d.page}/${d.pages} 页 (共 ${d.total} 条) `;
+            h += `<button ${currentPage >= d.pages ? 'disabled' : ''} onclick="loadUsers(${currentPage + 1})">下一页 »</button>`;
+            pg.innerHTML = h;
+        }
+
+        // ─── 修改套餐 ───────────────────────────────────
+        function openPlanModal(uid, info, currentPlan) {
+            document.getElementById('planUid').value = uid;
+            document.getElementById('planUserInfo').textContent = `用户: ${info || uid.substring(0, 8)}`;
+            document.getElementById('planSelect').value = currentPlan;
+            document.getElementById('planModal').classList.add('show');
+        }
+
+        async function submitPlan() {
+            const uid = document.getElementById('planUid').value;
+            const plan = document.getElementById('planSelect').value;
+            await api(`/admin/api/users/${uid}/plan`, {
+                method: 'POST', body: JSON.stringify({ plan })
+            });
+            closeModal('planModal');
+            loadUsers();
+        }
+
+        // ─── 充值 ────────────────────────────────────────
+        function openQuotaModal(uid, info) {
+            document.getElementById('quotaUid').value = uid;
+            document.getElementById('quotaUserInfo').textContent = `用户: ${info || uid.substring(0, 8)}`;
+            document.getElementById('quotaMinutes').value = 100;
+            document.getElementById('quotaReason').value = '管理员手动充值';
+            document.getElementById('quotaModal').classList.add('show');
+        }
+
+        async function submitQuota() {
+            const uid = document.getElementById('quotaUid').value;
+            const minutes = parseInt(document.getElementById('quotaMinutes').value);
+            const reason = document.getElementById('quotaReason').value;
+            if (!minutes) return;
+            await api(`/admin/api/users/${uid}/quota`, {
+                method: 'POST', body: JSON.stringify({ minutes, reason })
+            });
+            closeModal('quotaModal');
+            loadUsers();
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        // ─── 启用/禁用 ──────────────────────────────────
+        async function toggleUser(uid) {
+            await api(`/admin/api/users/${uid}/toggle`, { method: 'POST', body: '{}' });
+            loadUsers();
+        }
+
+        // ─── 删除用户 ────────────────────────────────────
+        async function deleteUser(uid, info) {
+            if (!confirm(`确定删除用户 ${info || uid} ？此操作不可恢复！`)) return;
+            await api(`/admin/api/users/${uid}`, { method: 'DELETE' });
+            loadUsers();
+        }
+
+        // ─── 配额设置 ────────────────────────────────────
+        async function loadPlansConfig() {
+            const r = await api('/admin/api/plans');
+            const plans = await r.json();
+            const grid = document.getElementById('planGrid');
+            const icons = { free: '🆓', pro: '⭐', team: '🏢' };
+            grid.innerHTML = Object.entries(plans).map(([k, v]) => `
+    <div class="plan-card" data-plan="${k}">
+      <h3>${icons[k] || ''} ${v.name || k}</h3>
+      <div class="field">
+        <label>月配额（分钟，留空=无限）</label>
+        <input type="number" data-key="minutes_per_month" value="${v.minutes_per_month ?? ''}" placeholder="无限制">
+      </div>
+      <div class="field">
+        <label>月费（¥）</label>
+        <input type="number" data-key="price_monthly" value="${v.price_monthly ?? 0}">
+      </div>
+      <div class="field">
+        <label>最大席位数</label>
+        <input type="number" data-key="max_seats" value="${v.max_seats ?? 1}">
+      </div>
+      <div style="font-size:.76rem;color:var(--muted);margin-top:8px">
+        功能: ${(v.features || []).join(' · ')}
+      </div>
+    </div>
+  `).join('');
+        }
+
+        async function savePlans() {
+            const body = {};
+            document.querySelectorAll('.plan-card').forEach(card => {
+                const plan = card.dataset.plan;
+                body[plan] = {};
+                card.querySelectorAll('input[data-key]').forEach(inp => {
+                    const key = inp.dataset.key;
+                    let val = inp.value.trim();
+                    if (key === 'minutes_per_month') {
+                        body[plan][key] = val === '' ? null : parseInt(val);
+                    } else {
+                        body[plan][key] = parseInt(val) || 0;
+                    }
+                });
+            });
+            const r = await api('/admin/api/plans', { method: 'POST', body: JSON.stringify(body) });
+            if (r.ok) alert('配额设置已保存（重启后恢复默认值）');
+        }
+    </script>
+</body>
+
+</html>

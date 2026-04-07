@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp 实时翻译</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+  <div class="popup-container">
+    <!-- 标题栏 -->
+    <header class="popup-header">
+      <img src="../icons/icon48.png" alt="logo" class="header-logo" />
+      <div class="header-text">
+        <h1 class="header-title">WhatsApp 翻译助手</h1>
+        <span class="header-sub">实时双向智能翻译</span>
+      </div>
+      <label class="master-toggle" title="全局开关">
+        <input type="checkbox" id="masterToggle" />
+        <span class="toggle-slider"></span>
+      </label>
+    </header>
+
+    <!-- 状态指示 -->
+    <div class="status-bar" id="statusBar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">检查中...</span>
+    </div>
+
+    <!-- 主设置 -->
+    <div class="settings-card" id="settingsPanel">
+
+      <!-- 接收翻译设置 -->
+      <section class="section">
+        <div class="section-title">
+          <span class="section-icon">🎧</span>
+          接收消息翻译
+        </div>
+        <div class="field">
+          <label>翻译为</label>
+          <select id="targetLang">
+            <option value="zh-CN">🇨🇳 中文（简体）</option>
+            <option value="zh-TW">🇹🇼 中文（繁体）</option>
+            <option value="en">🇺🇸 英文</option>
+            <option value="ja">🇯🇵 日文</option>
+            <option value="ko">🇰🇷 韩文</option>
+            <option value="de">🇩🇪 德文</option>
+            <option value="fr">🇫🇷 法文</option>
+            <option value="es">🇪🇸 西班牙文</option>
+            <option value="ru">🇷🇺 俄文</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>源语言</label>
+          <select id="sourceLang">
+            <option value="auto">🔍 自动检测</option>
+            <option value="en">英文</option>
+            <option value="ja">日文</option>
+            <option value="ko">韩文</option>
+            <option value="de">德文</option>
+            <option value="fr">法文</option>
+            <option value="es">西班牙文</option>
+            <option value="ar">阿拉伯文</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- 发送翻译设置 -->
+      <section class="section">
+        <div class="section-title">
+          <span class="section-icon">🎤</span>
+          发送消息翻译
+        </div>
+        <div class="field">
+          <label>发送为</label>
+          <select id="outboundLang">
+            <option value="en">🇺🇸 英文</option>
+            <option value="ja">🇯🇵 日文</option>
+            <option value="ko">🇰🇷 韩文</option>
+            <option value="de">🇩🇪 德文</option>
+            <option value="fr">🇫🇷 法文</option>
+            <option value="es">🇪🇸 西班牙文</option>
+            <option value="ar">阿拉伯文</option>
+          </select>
+        </div>
+        <div class="field toggle-field">
+          <label>🚫 禁止发送中文</label>
+          <label class="switch">
+            <input type="checkbox" id="blockChineseSend" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <div class="field toggle-field">
+          <label>⚡ 自动翻译发送</label>
+          <label class="switch">
+            <input type="checkbox" id="autoTranslateOutbound" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- 引擎配置 -->
+      <section class="section">
+        <div class="section-title">
+          <span class="section-icon">⚙️</span>
+          翻译引擎
+        </div>
+        <div class="field">
+          <label>引擎</label>
+          <select id="engine">
+            <option value="google">Google 翻译（免费）</option>
+            <option value="deepl">DeepL（高质量）</option>
+          </select>
+        </div>
+        <div class="field" id="deeplKeyField" style="display:none">
+          <label>DeepL Key</label>
+          <input type="password" id="deeplApiKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" />
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- 显示设置 -->
+      <section class="section">
+        <div class="section-title">
+          <span class="section-icon">🎨</span>
+          显示设置
+        </div>
+        <div class="field toggle-field">
+          <label>保留原文</label>
+          <label class="switch">
+            <input type="checkbox" id="showOriginal" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- 快捷键提示 -->
+    <div class="shortcut-tips">
+      <div class="tip"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 翻译并发送</div>
+      <div class="tip"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> 预览翻译</div>
+    </div>
+
+
+    <!-- 用量统计卡片 -->
+    <div class="usage-card" id="usageCard" style="display:none">
+      <div class="usage-top">
+        <span class="usage-plan-badge" id="usagePlanBadge">—</span>
+        <span class="usage-title">本月通话时长</span>
+      </div>
+      <div class="usage-nums">
+        <div class="usage-num-item">
+          <div class="usage-num" id="usageUsed">—</div>
+          <div class="usage-num-label">已使用</div>
+        </div>
+        <div class="usage-sep">/</div>
+        <div class="usage-num-item">
+          <div class="usage-num usage-total" id="usageTotal">—</div>
+          <div class="usage-num-label">月配额</div>
+        </div>
+        <div class="usage-num-item usage-remain-block">
+          <div class="usage-num usage-remain" id="usageRemain">—</div>
+          <div class="usage-num-label">剩余</div>
+        </div>
+      </div>
+      <div class="usage-track">
+        <div class="usage-fill" id="usageFill" style="width:0%"></div>
+      </div>
+      <div class="usage-reset" id="usageReset"></div>
+    </div>
+
+    <!-- 语音翻译入口 -->
+    <div class="voice-entry">
+
+      <button class="btn-voice" id="openVoiceBtn">
+        🎙 打开语音实时翻译
+      </button>
+      <span class="voice-tip">配合 WhatsApp 通话使用 · 零安装</span>
+    </div>
+
+    <!-- 保存按钮 + 状态 -->
+    <div class="popup-footer">
+      <button class="btn-save" id="saveBtn">保存设置</button>
+      <span class="save-status" id="saveStatus"></span>
+    </div>
+
+    <!-- 版本号 -->
+    <div class="version-tag">v1.0.0 · 与语音翻译系统协同工作</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

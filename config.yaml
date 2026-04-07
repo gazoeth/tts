@@ -1,0 +1,70 @@
+# WhatsApp 实时翻译系统 — Gemini Live 商业化配置
+
+# ─────────────────────────────────────
+# Gemini Live 端到端语音翻译（核心）
+# ─────────────────────────────────────
+gemini:
+  # 多 Key 轮转池（充分利用各 Key 的免费额度和 QPM 配额）
+  api_keys:
+    - "AIzaSyCgEt331A73wrSEfnzqfBgTuP1_Hy93Img"    # 填入 Gemini API Key 1
+    - "AIzaSyAbVl_DWTNzGR04IYUtOZ6OhfcCiRAOokM"    # 填入 Gemini API Key 2（可选）
+  model: "gemini-2.5-flash-native-audio-latest"
+  max_concurrent_sessions: 50   # 并发翻译会话上限
+
+# ─────────────────────────────────────
+# 第三方登录
+# ─────────────────────────────────────
+google:
+  client_id: "161917259516-473gspb9f0gc9hqk263peaarig6hq2qd.apps.googleusercontent.com"
+
+wechat:
+  app_id: ""
+  app_secret: ""
+
+sms:
+  provider: "console"   # console（开发模式打印验证码）| aliyun | twilio
+
+# ─────────────────────────────────────
+# 认证配置
+# ─────────────────────────────────────
+auth:
+  # JWT 签名密钥（生产环境必须替换！）
+  # 生成方法: python -c "import secrets; print(secrets.token_hex(32))"
+  jwt_secret: "change-me-in-production"
+  # 数据库文件路径
+  db_path: "data/app.db"
+
+# ─────────────────────────────────────
+# WebSocket 服务配置
+# ─────────────────────────────────────
+websocket:
+  port: 8766
+
+# ─────────────────────────────────────
+# Redis 配置（用量统计加速，可选）
+# ─────────────────────────────────────
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+  # password: ""   # 有密码时取消注释
+
+# ─────────────────────────────────────
+# 计费配置（Stripe）
+# ─────────────────────────────────────
+billing:
+  stripe_secret_key: ""
+  stripe_webhook_secret: ""
+
+  stripe_price_ids:
+    pro:  ""    # 如 price_1Abc123...
+    team: ""
+
+  success_url: "https://yourdomain.com/app/success"
+  cancel_url:  "https://yourdomain.com/pricing"
+
+# ─────────────────────────────────────
+# 管理后台
+# ─────────────────────────────────────
+admin:
+  password: "admin123"   # 管理后台登录密码（生产环境请替换！）

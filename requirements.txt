@@ -1,0 +1,23 @@
+# Gemini Live 商业化服务依赖
+
+# HTTP/WebSocket 服务器 + 异步 HTTP 客户端
+aiohttp>=3.9.0
+
+# 配置文件解析
+PyYAML>=6.0
+
+# 认证（JWT + 数据库）
+SQLAlchemy>=2.0.0
+PyJWT>=2.8.0
+
+# 可选：Stripe 计费
+# stripe>=7.0.0
+
+# 可选：阿里云短信
+# alibabacloud-dysmsapi20170525
+
+# 可选：Twilio 短信
+# twilio
+
+# 可选：Redis（用量统计加速）
+# redis>=5.0.0

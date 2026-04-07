@@ -1,0 +1,360 @@
+/*
+ * content.css
+ * WhatsApp 实时翻译扩展注入样式
+ * 融合 WhatsApp 原生深色/浅色主题
+ */
+
+/* ─── 翻译结果气泡 ────────────────────────────────────────────── */
+.wa-trans-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 6px 4px 8px;
+  border-left: 3px solid #25d366;
+  border-radius: 0 6px 6px 0;
+  background: rgba(37, 211, 102, 0.08);
+  font-family: inherit;
+  animation: wa-trans-fade-in 0.3s ease;
+}
+
+@keyframes wa-trans-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wa-trans-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #25d366;
+  flex: 1;
+  word-break: break-word;
+}
+
+/* 深色模式下稍亮 */
+[data-color-mode="dark"] .wa-trans-text,
+[class*="dark"] .wa-trans-text {
+  color: #4cd471;
+}
+
+.wa-trans-badge {
+  font-size: 10px;
+  color: rgba(37, 211, 102, 0.6);
+  white-space: nowrap;
+  align-self: flex-end;
+  flex-shrink: 0;
+  padding-bottom: 1px;
+}
+
+/* ─── 控制侧边栏 ─────────────────────────────────────────────── */
+#wa-trans-bar {
+  position: fixed;
+  top: 80px;
+  right: 0;
+  z-index: 99999;
+  background: #1a1a2e;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.4);
+  min-width: 180px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+  user-select: none;
+}
+
+#wa-trans-bar:hover {
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.wa-trans-bar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #0f3460;
+  cursor: pointer;
+}
+
+.wa-trans-logo {
+  font-size: 16px;
+}
+
+.wa-trans-title {
+  color: #e0e0e0;
+  font-size: 13px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.wa-trans-toggle {
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wa-trans-toggle.wa-trans-off {
+  background: #555;
+}
+
+.wa-trans-bar-body {
+  padding: 10px 12px;
+  transition: max-height 0.25s ease;
+  max-height: 300px;
+  overflow: hidden;
+}
+
+.wa-trans-bar-body.wa-trans-collapsed {
+  max-height: 0;
+  padding: 0 12px;
+}
+
+.wa-trans-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wa-trans-row label {
+  color: #aaa;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.wa-trans-row select,
+.wa-trans-row input[type="text"] {
+  background: #0f3460;
+  color: #e0e0e0;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.wa-trans-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: #25d366;
+}
+
+.wa-trans-batch-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  background: linear-gradient(135deg, #0f3460, #1a4a80);
+  color: #e0e0e0;
+  border: 1px solid rgba(37, 211, 102, 0.25);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s, opacity 0.2s;
+}
+
+.wa-trans-batch-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #155075, #1f5a9c);
+  border-color: rgba(37, 211, 102, 0.5);
+}
+
+.wa-trans-batch-btn:disabled {
+  cursor: default;
+}
+
+.wa-trans-shortcut-tip {
+  font-size: 10px;
+  color: #666;
+  line-height: 1.6;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #333;
+}
+
+/* ─── 输入框中文检测高亮 ──────────────────────────────────────── */
+div.wa-trans-has-chinese {
+  outline: 2px solid #ff8c00 !important;
+  outline-offset: 1px;
+}
+
+/* ─── 翻译预览浮层 ─────────────────────────────────────────────── */
+.wa-trans-preview-toast {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100000;
+  background: #1a1a2e;
+  border: 1px solid #0f3460;
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 300px;
+  max-width: 480px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  animation: wa-trans-slide-up 0.25s ease;
+}
+
+@keyframes wa-trans-slide-up {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.wa-trans-preview-orig {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 6px;
+}
+
+.wa-trans-preview-arrow {
+  font-size: 11px;
+  color: #25d366;
+  margin-bottom: 6px;
+}
+
+.wa-trans-preview-trans {
+  font-size: 15px;
+  color: #e0e0e0;
+  font-weight: 500;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.wa-trans-preview-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ─── 警告浮层（禁发中文） ───────────────────────────────────── */
+.wa-trans-warning-toast {
+  position: fixed;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100000;
+  background: #2d1b00;
+  border: 1px solid #ff8c00;
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 280px;
+  box-shadow: 0 8px 32px rgba(255, 140, 0, 0.3);
+  animation: wa-trans-slide-up 0.25s ease;
+}
+
+.wa-trans-warning-icon {
+  font-size: 24px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.wa-trans-warning-msg {
+  font-size: 13px;
+  color: #ffd180;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.wa-trans-warning-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* ─── 通用按钮 ─────────────────────────────────────────────────── */
+.wa-trans-btn-send,
+.wa-trans-btn-translate-send {
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wa-trans-btn-send:hover,
+.wa-trans-btn-translate-send:hover {
+  background: #1da851;
+}
+
+.wa-trans-btn-force-send {
+  background: #ff8c00;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wa-trans-btn-force-send:hover {
+  background: #e67e00;
+}
+
+.wa-trans-btn-cancel {
+  background: #333;
+  color: #aaa;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wa-trans-btn-cancel:hover {
+  background: #444;
+}
+
+/* ─── 简单 Toast 通知 ──────────────────────────────────────────── */
+.wa-trans-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100001;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  animation: wa-trans-fade-in 0.2s ease;
+}
+
+.wa-trans-toast-info {
+  background: #0f3460;
+  color: #e0e0e0;
+}
+
+.wa-trans-toast-error {
+  background: #c0392b;
+  color: white;
+}

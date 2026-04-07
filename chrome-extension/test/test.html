@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Translator - 模拟测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #58a6ff;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 10px;
+        }
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .log {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .log .info { color: #58a6ff; }
+        .log .success { color: #3fb950; }
+        .log .error { color: #f85149; }
+        .log .warn { color: #d29922; }
+        button {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2ea043;
+        }
+        button:disabled {
+            background: #484f58;
+            cursor: not-allowed;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status.ok { background: #238636; }
+        .status.error { background: #f85149; }
+        .status.pending { background: #d29922; }
+    </style>
+</head>
+<body>
+    <h1>🧪 WhatsApp Translator 模拟测试环境</h1>
+    
+    <div class="section">
+        <h2>系统状态</h2>
+        <div id="system-status">
+            <span class="status pending">⏳ 等待加载...</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>测试控制</h2>
+        <button onclick="runTests()">▶️ 运行完整测试</button>
+        <button onclick="testVAD()">🎤 测试 VAD</button>
+        <button onclick="testAudioQueue()">🔊 测试音频队列</button>
+        <button onclick="testPCMWorker()">📦 测试 PCM Worker</button>
+        <button onclick="clearLogs()">🗑️ 清空日志</button>
+    </div>
+
+    <div class="section">
+        <h2>模拟 WhatsApp 通话</h2>
+        <button onclick="startMockCall()">📞 开始模拟通话</button>
+        <button onclick="injectTestAudio()">🔊 注入测试音频</button>
+        <button onclick="checkHijack()">🔍 检查 API 劫持</button>
+    </div>
+
+    <div class="section">
+        <h2>测试日志</h2>
+        <div id="test-log" class="log">等待测试开始...</div>
+    </div>
+
+    <!-- 加载核心脚本 -->
+    <script src="../audio-queue.js"></script>
+    <script src="../vad.js"></script>
+    <script src="../inject.js"></script>
+    <script>
+        // 日志系统
+        function log(msg, type = 'info') {
+            const logDiv = document.getElementById('test-log');
+            const time = new Date().toLocaleTimeString();
+            const className = type;
+            logDiv.innerHTML += `<div class="${className}">[${time}] ${msg}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(`[${type.toUpperCase()}]`, msg);
+        }
+
+        function clearLogs() {
+            document.getElementById('test-log').innerHTML = '';
+        }
+
+        function updateStatus(msg, type = 'pending') {
+            document.getElementById('system-status').innerHTML = 
+                `<span class="status ${type}">${msg}</span>`;
+        }
+
+        // ========== 测试 1: AudioQueue ==========
+        async function testAudioQueue() {
+            log('开始测试 AudioPlayerQueue...', 'info');
+            
+            try {
+                const audioCtx = new AudioContext({ sampleRate: 48000 });
+                const dest = audioCtx.createMediaStreamDestination();
+                
+                const queue = new AudioPlayerQueue(audioCtx, dest);
+                log('✅ AudioPlayerQueue 实例化成功', 'success');
+                
+                // 创建测试 PCM 数据 (1秒 440Hz 正弦波)
+                const sampleRate = 24000;
+                const samples = sampleRate;
+                const pcmData = new Int16Array(samples);
+                for (let i = 0; i < samples; i++) {
+                    const t = i / sampleRate;
+                    pcmData[i] = Math.sin(2 * Math.PI * 440 * t) * 30000;
+                }
+                
+                // 播放 3 个测试音频块
+                for (let i = 0; i < 3; i++) {
+                    await queue.enqueueAndPlay(pcmData.buffer, sampleRate);
+                    log(`🎵 音频块 ${i+1} 已入队`, 'info');
+                    await new Promise(r => setTimeout(r, 300));
+                }
+                
+                log('✅ AudioQueue 测试通过', 'success');
+                
+                // 测试打断
+                setTimeout(() => {
+                    queue.stopAllAndClear();
+                    log('🛑 打断机制测试: 播放队列已清空', 'success');
+                }, 2000);
+                
+            } catch (e) {
+                log(`❌ AudioQueue 测试失败: ${e.message}`, 'error');
+            }
+        }
+
+        // ========== 测试 2: VAD ==========
+        async function testVAD() {
+            log('开始测试 VAD (需要麦克风权限)...', 'info');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const audioCtx = new AudioContext({ sampleRate: 48000 });
+                
+                let voiceStartCount = 0;
+                let voiceStopCount = 0;
+                
+                const vad = new VoiceActivityDetector(
+                    audioCtx,
+                    stream,
+                    () => {
+                        voiceStartCount++;
+                        log(`🎤 检测到语音开始 (#${voiceStartCount})`, 'success');
+                    },
+                    () => {
+                        voiceStopCount++;
+                        log(`🔇 检测到语音停止 (#${voiceStopCount})`, 'warn');
+                    }
+                );
+                
+                vad.start();
+                log('✅ VAD 已启动，请对着麦克风说话测试...', 'success');
+                log('⏱️ 5秒后自动停止并输出统计', 'info');
+                
+                setTimeout(() => {
+                    vad.stop();
+                    log(`📊 VAD 统计 - 开始: ${voiceStartCount}, 停止: ${voiceStopCount}`, 'info');
+                }, 5000);
+                
+            } catch (e) {
+                log(`❌ VAD 测试失败: ${e.message}`, 'error');
+            }
+        }
+
+        // ========== 测试 3: PCM Worker ==========
+        async function testPCMWorker() {
+            log('开始测试 PCM AudioWorklet...', 'info');
+            
+            try {
+                const audioCtx = new AudioContext({ sampleRate: 48000 });
+                
+                // 创建测试音源
+                const oscillator = audioCtx.createOscillator();
+                oscillator.frequency.value = 440;
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0.1;
+                oscillator.connect(gain);
+                
+                // 创建 MediaStreamDestination
+                const dest = audioCtx.createMediaStreamDestination();
+                gain.connect(dest);
+                
+                // 尝试加载 worklet
+                try {
+                    await audioCtx.audioWorklet.addModule('../pcm-worker.js');
+                    log('✅ PCM Worker 模块加载成功', 'success');
+                    
+                    const workletNode = new AudioWorkletNode(audioCtx, 'pcm-processor');
+                    
+                    let receivedChunks = 0;
+                    workletNode.port.onmessage = (e) => {
+                        receivedChunks++;
+                        if (receivedChunks <= 3) {
+                            log(`📦 收到 PCM 数据块 #${receivedChunks}, 大小: ${e.data.byteLength} bytes`, 'info');
+                        }
+                    };
+                    
+                    // 连接音源
+                    gain.connect(workletNode);
+                    oscillator.start();
+                    
+                    log('🎵 PCM Worker 正在处理音频...', 'info');
+                    
+                    setTimeout(() => {
+                        oscillator.stop();
+                        log(`✅ PCM Worker 测试完成，共收到 ${receivedChunks} 个数据块`, 'success');
+                    }, 2000);
+                    
+                } catch (e) {
+                    log(`⚠️ AudioWorklet 不支持或加载失败: ${e.message}`, 'warn');
+                    log('💡 这是正常的，某些浏览器环境不支持 AudioWorklet', 'info');
+                }
+                
+            } catch (e) {
+                log(`❌ PCM Worker 测试失败: ${e.message}`, 'error');
+            }
+        }
+
+        // ========== 测试 4: API 劫持 ==========
+        async function startMockCall() {
+            log('开始模拟 WhatsApp 通话...', 'info');
+            
+            try {
+                log('📞 调用 navigator.mediaDevices.getUserMedia...', 'info');
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                log(`✅ 获取到流，轨道数: ${stream.getAudioTracks().length}`, 'success');
+                log(`📝 轨道信息: ${stream.getAudioTracks()[0]?.label || 'unknown'}`, 'info');
+                
+                // 检查是否被劫持
+                if (window.__translatorState?.realMicStream) {
+                    log('✅ API 劫持成功! 真实麦克风流已被保存', 'success');
+                } else {
+                    log('⚠️ API 劫持可能未生效 (inject.js 未加载?)', 'warn');
+                }
+                
+            } catch (e) {
+                log(`❌ 获取麦克风失败: ${e.message}`, 'error');
+            }
+        }
+
+        function injectTestAudio() {
+            if (!window.injectTranslatedAudio) {
+                log('❌ injectTranslatedAudio 不可用', 'error');
+                return;
+            }
+            
+            // 创建 1秒测试音频
+            const sampleRate = 24000;
+            const samples = sampleRate;
+            const pcmData = new Int16Array(samples);
+            
+            for (let i = 0; i < samples; i++) {
+                const t = i / sampleRate;
+                pcmData[i] = Math.sin(2 * Math.PI * 880 * t) * 20000;
+            }
+            
+            window.injectTranslatedAudio(pcmData.buffer, sampleRate);
+            log('🔊 测试音频已注入 (880Hz, 1秒)', 'success');
+        }
+
+        function checkHijack() {
+            log('检查 API 劫持状态...', 'info');
+            
+            const checks = {
+                '__translatorAudioContext': !!window.__translatorAudioContext,
+                '__virtualMicDestination': !!window.__virtualMicDestination,
+                '__audioQueue': !!window.__audioQueue,
+                'injectTranslatedAudio': typeof window.injectTranslatedAudio === 'function',
+                'setTranslatorActive': typeof window.setTranslatorActive === 'function',
+                'getRealMicStream': typeof window.getRealMicStream === 'function',
+                '__translatorState': !!window.__translatorState
+            };
+            
+            for (const [name, available] of Object.entries(checks)) {
+                log(`${available ? '✅' : '❌'} ${name}: ${available ? '可用' : '不可用'}`, 
+                    available ? 'success' : 'error');
+            }
+        }
+
+        // ========== 完整测试套件 ==========
+        async function runTests() {
+            clearLogs();
+            log('🚀 开始完整测试套件...', 'info');
+            updateStatus('🧪 测试运行中...', 'pending');
+            
+            await testAudioQueue();
+            await new Promise(r => setTimeout(r, 1000));
+            
+            await testVAD();
+            await new Promise(r => setTimeout(r, 1000));
+            
+            await testPCMWorker();
+            
+            log('✅ 完整测试套件执行完毕', 'success');
+            updateStatus('✅ 测试完成', 'ok');
+        }
+
+        // 初始化检查
+        window.addEventListener('load', () => {
+            log('测试页面已加载', 'info');
+            
+            // 检查是否已加载 inject.js
+            if (window.__translatorAudioContext) {
+                log('✅ inject.js 已加载，API 劫持就绪', 'success');
+                updateStatus('✅ 系统就绪', 'ok');
+            } else {
+                log('⚠️ inject.js 未加载，API 劫持测试将不可用', 'warn');
+                updateStatus('⚠️ inject.js 未加载', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

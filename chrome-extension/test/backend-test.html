@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>后端 WebSocket 测试</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #eee; }
+        .log { background: #0f0f1a; padding: 10px; border-radius: 5px; height: 400px; overflow-y: auto; }
+        .success { color: #4CAF50; }
+        .error { color: #f44336; }
+        .info { color: #2196F3; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🧪 后端 WebSocket 测试</h1>
+    <button onclick="testBackend()">测试后端连接</button>
+    <button onclick="clearLog()">清空日志</button>
+    <div id="log" class="log"></div>
+
+    <script>
+        function log(msg, type = 'info') {
+            const div = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            div.innerHTML += `<div class="${type}">[${time}] ${msg}</div>`;
+            div.scrollTop = div.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        async function testBackend() {
+            log('开始测试后端连接...', 'info');
+            
+            // 1. 获取 dev token
+            log('1. 获取开发 token...', 'info');
+            let wsToken;
+            try {
+                const resp = await fetch('http://localhost:8766/dev-token');
+                const data = await resp.json();
+                wsToken = data.ws_token;
+                log('✅ 获取 token 成功', 'success');
+            } catch (e) {
+                log('❌ 获取 token 失败: ' + e.message, 'error');
+                return;
+            }
+            
+            // 2. 连接 WebSocket
+            log('2. 连接 WebSocket...', 'info');
+            const wsUrl = `ws://localhost:8766/ws/live/${wsToken}?channel=outbound&src=Chinese&tgt=English`;
+            
+            const ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                log('✅ WebSocket 已连接', 'success');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                log('收到: ' + JSON.stringify(Object.keys(data)), 'info');
+                
+                if (data.setupComplete) {
+                    log('✅ SetupComplete 收到!', 'success');
+                    // 发送测试音频
+                    sendTestAudio(ws);
+                }
+                if (data.error) {
+                    log('❌ 错误: ' + data.error, 'error');
+                }
+            };
+            
+            ws.onerror = (e) => {
+                log('❌ WebSocket 错误', 'error');
+            };
+            
+            ws.onclose = (e) => {
+                log(`🔴 WebSocket 关闭 (code: ${e.code})`, 'error');
+            };
+        }
+
+        function sendTestAudio(ws) {
+            log('3. 发送测试音频...', 'info');
+            
+            // 创建 1秒静音 PCM
+            const samples = 16000; // 1秒 @ 16kHz
+            const pcm = new Int16Array(samples);
+            
+            // 转换为 base64
+            const bytes = new Uint8Array(pcm.buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            const base64 = btoa(binary);
+            
+            // 发送
+            const msg = {
+                realtimeInput: {
+                    mediaChunks: [{
+                        mimeType: 'audio/pcm;rate=16000',
+                        data: base64
+                    }]
+                }
+            };
+            
+            ws.send(JSON.stringify(msg));
+            log('✅ 测试音频已发送', 'success');
+            
+            // 5秒后关闭
+            setTimeout(() => {
+                ws.close();
+                log('测试完成', 'info');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

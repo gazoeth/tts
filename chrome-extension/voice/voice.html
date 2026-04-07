@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>实时双向翻译 — Gemini Live</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="voice.css" />
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- ── 顶部标题 ── -->
+        <header class="header">
+            <div class="header-logo">
+                <span class="logo-icon">🌐</span>
+                <span class="logo-text">实时双向翻译</span>
+                <span class="header-badge">Gemini Live</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn-settings-top" id="btnSettingsTop" title="设置">⚙️</button>
+                <button class="btn-logout" id="btnLogout" title="退出登录" style="display:none">🚪</button>
+            </div>
+        </header>
+
+        <!-- ── 登录面板（仅第三方） ── -->
+        <div class="auth-panel" id="authPanel">
+
+            <!-- 手机验证码登录 -->
+            <div class="auth-form" id="formPhone">
+                <div class="auth-form-title">📱 手机号登录</div>
+                <div class="phone-input-row">
+                    <input type="tel" id="phoneNumber" class="auth-input phone-input"
+                        placeholder="手机号（如 +8613800138000）" />
+                    <button class="btn-send-code" id="btnSendCode">发送验证码</button>
+                </div>
+                <input type="text" id="smsCode" class="auth-input" placeholder="6位验证码" maxlength="6" />
+                <button class="btn-auth" id="btnPhoneLogin">验证并登录</button>
+                <div class="auth-hint" id="phoneHint"></div>
+            </div>
+
+            <!-- 第三方一键登录 -->
+            <div class="social-login">
+                <div class="social-divider"><span>或使用以下方式登录</span></div>
+                <div class="social-buttons">
+                    <button class="btn-social btn-google" id="btnGoogle">
+                        <span class="social-icon">G</span> Google
+                    </button>
+                    <button class="btn-social btn-wechat" id="btnWechat">
+                        <span class="social-icon">微</span> 微信
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ── 用户信息 & 用量 ── -->
+        <div class="user-bar" id="userBar" style="display:none">
+            <span class="user-email" id="userEmail">—</span>
+            <span class="user-plan" id="userPlan">FREE</span>
+            <div class="usage-meter">
+                <div class="usage-fill" id="usageFill" style="width:0%"></div>
+            </div>
+            <span class="usage-text" id="usageText">0 / 500 分钟</span>
+            <button class="btn-upgrade" id="btnUpgrade">升级</button>
+        </div>
+
+        <!-- ── 设置面板（折叠） ── -->
+        <div class="settings-panel" id="settingsPanel" style="display:none">
+            <div class="settings-group">
+                <label class="settings-label">🔗 服务器地址</label>
+                <input type="text" id="serverUrl" class="settings-input" placeholder="ws://localhost:8766"
+                    value="ws://localhost:8766" />
+            </div>
+            <div class="settings-actions">
+                <button class="btn-save" id="btnSaveSettings">保存设置</button>
+                <span class="settings-hint" id="settingsHint"></span>
+            </div>
+        </div>
+
+        <!-- ── 语言配置栏 ── -->
+        <div class="lang-bar" id="langBar" style="display:none">
+            <div class="lang-pair-select">
+                <span class="lang-direction">🎤 我说</span>
+                <select class="lang-select" id="outSrcLang"></select>
+                <span class="lang-arrow">→</span>
+                <select class="lang-select" id="outTgtLang"></select>
+            </div>
+            <div class="lang-divider">│</div>
+            <div class="lang-pair-select">
+                <span class="lang-direction">🎧 TA说</span>
+                <select class="lang-select" id="inSrcLang"></select>
+                <span class="lang-arrow">→</span>
+                <select class="lang-select" id="inTgtLang"></select>
+            </div>
+        </div>
+
+        <!-- ── 双通道状态 ── -->
+        <div class="channel-status-bar" id="channelBar" style="display:none">
+            <div class="channel-status" id="outboundStatus">
+                <span class="channel-dot" id="outboundDot"></span>
+                <span class="channel-label">🎤 Outbound</span>
+                <span class="channel-text" id="outboundText">未连接</span>
+            </div>
+            <div class="channel-status" id="inboundStatus">
+                <span class="channel-dot" id="inboundDot"></span>
+                <span class="channel-label">🎧 Inbound</span>
+                <span class="channel-text" id="inboundText">未连接</span>
+            </div>
+        </div>
+
+        <!-- ── 控制按钮区 ── -->
+        <div class="control-area" id="controlArea" style="display:none">
+            <button class="btn-start" id="btnStart">
+                <span class="start-icon" id="startIcon">▶</span>
+                <span id="startText">开始翻译</span>
+            </button>
+            <div class="volume-meters">
+                <div class="meter-group">
+                    <span class="meter-label">🎤 输入</span>
+                    <div class="meter-bar">
+                        <div class="meter-fill" id="meterIn"></div>
+                    </div>
+                </div>
+                <div class="meter-group">
+                    <span class="meter-label">🔊 输出</span>
+                    <div class="meter-bar">
+                        <div class="meter-fill" id="meterOut"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 实时预览区 ── -->
+        <div class="live-area" id="liveArea" style="display:none">
+            <div class="live-col">
+                <div class="live-col-label">🎤 我说（原文）</div>
+                <div class="live-text" id="liveOutOriginal">等待开始…</div>
+                <div class="live-col-label translation-label">→ 翻译</div>
+                <div class="live-text live-translated" id="liveOutTranslated"></div>
+            </div>
+            <div class="live-divider"></div>
+            <div class="live-col">
+                <div class="live-col-label">🎧 TA说（原文）</div>
+                <div class="live-text" id="liveInOriginal">等待开始…</div>
+                <div class="live-col-label translation-label">→ 翻译</div>
+                <div class="live-text live-translated" id="liveInTranslated"></div>
+            </div>
+        </div>
+
+        <!-- ── 对话记录 ── -->
+        <div class="chat-section" id="chatSection" style="display:none">
+            <div class="chat-header">
+                <span>💬 对话记录</span>
+                <div style="display:flex;gap:6px;align-items:center">
+                    <button class="btn-export" id="btnExport" title="导出记录">📋</button>
+                    <button class="btn-clear-hist" id="btnClearChat">清空</button>
+                </div>
+            </div>
+            <div class="chat-list" id="chatList">
+                <div class="chat-empty" id="chatEmpty">
+                    点击「开始翻译」进入通话翻译
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 底部提示 ── -->
+        <div class="footer-tip">
+            💡 基于 <b>Gemini Live API</b> 端到端翻译，由后端安全代理。
+            <br>免费版每月 500 分钟，升级 Pro 无限翻译。
+        </div>
+    </div>
+
+    <script src="gemini-live-client.js"></script>
+    <script src="voice.js"></script>
+</body>
+
+</html>
